@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090a0f">
+  <title>Android Locker — Demo</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root{color-scheme:dark;--bg:#090a0f;--panel:#151720;--muted:#9296a5;--red:#ff405c;--line:#292d39}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% 20%,#24202b 0,#10111a 42%,var(--bg) 78%);color:#f7f7fb;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;display:flex;justify-content:center;align-items:center;padding:20px;overflow-x:hidden}
+    .phone{width:min(100%,420px);min-height:min(850px,calc(100svh - 40px));border:1px solid #343744;border-radius:34px;background:linear-gradient(160deg,#171923,#0b0c12 65%);box-shadow:0 25px 90px #0009;position:relative;overflow:hidden;padding:22px 22px 26px;display:flex;flex-direction:column;align-items:center}
+    .glow{position:absolute;width:270px;height:270px;border-radius:50%;background:#ff31501b;filter:blur(55px);top:90px;pointer-events:none}
+    .top{width:100%;display:flex;justify-content:space-between;align-items:center;color:#a6a9b5;font-size:11px;letter-spacing:1.6px;z-index:1}
+    .pill{border:1px solid #7e2939;color:#ff7184;background:#3a111b;padding:6px 10px;border-radius:999px;font-weight:800;font-size:10px}
+    .lockicon{margin-top:42px;width:86px;height:86px;border:1px solid #73303e;background:linear-gradient(145deg,#32131d,#1b1018);border-radius:26px;display:grid;place-items:center;box-shadow:0 0 42px #ff405c26;animation:pulse 2.4s infinite}
+    .lockicon svg{width:42px;height:42px;stroke:var(--red)}
+    @keyframes pulse{50%{box-shadow:0 0 65px #ff405c45;transform:translateY(-2px)}}
+    h1{font-size:clamp(23px,6vw,30px);line-height:1.12;text-align:center;letter-spacing:.5px;margin:26px 0 8px}
+    .subtitle{color:#a7a9b5;font-size:13px;text-align:center;line-height:1.5;margin:0;max-width:290px}
+    .timer{font-variant-numeric:tabular-nums;font-size:42px;font-weight:750;letter-spacing:3px;margin:24px 0 5px}
+    .timerlabel{font-size:10px;letter-spacing:1.8px;color:#8f93a2}
+    .divider{height:1px;background:var(--line);width:100%;margin:24px 0 20px}
+    .prompt{font-size:14px;font-weight:650;margin-bottom:15px}
+    .dots{display:flex;gap:14px;margin-bottom:18px;height:13px;align-items:center}
+    .dot{width:10px;height:10px;border:1px solid #737887;border-radius:50%;transition:.15s}
+    .dot.filled{background:var(--red);border-color:var(--red);box-shadow:0 0 12px #ff405c88}
+    .keypad{width:min(100%,290px);display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    button{font:inherit;cursor:pointer}
+    .key{height:54px;border:1px solid #303441;border-radius:16px;background:linear-gradient(145deg,#222531,#171a23);color:#fff;font-size:21px;font-weight:600;transition:transform .08s,background .15s}
+    .key:active{transform:scale(.96);background:#343847}
+    .key.small{font-size:13px;color:#b9bdc9}
+    .key.confirm{color:#ff8797;border-color:#66303b}
+    .status{min-height:20px;margin-top:14px;color:#ff9aa8;font-size:12px;text-align:center}
+    .footer{margin-top:auto;padding-top:22px;text-align:center;color:#737887;font-size:10px;line-height:1.55;max-width:300px}
+    .actions{display:flex;gap:8px;margin-top:12px}
+    .action{border:1px solid #343846;background:#191c26;color:#c5c8d2;border-radius:12px;padding:9px 12px;font-size:11px}
+    .unlocked{display:none;position:absolute;inset:0;background:linear-gradient(160deg,#101d19,#090f0d);z-index:5;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:28px}
+    .unlocked.show{display:flex;animation:fade .3s ease}
+    @keyframes fade{from{opacity:0}to{opacity:1}}
+    .unlocked .check{font-size:58px;color:#55d69a}
+    .unlocked h2{margin:12px 0 6px}
+    .unlocked p{color:#a7b9af;font-size:13px;line-height:1.5}
+    .unlocked button{margin-top:18px}
+    .shake{animation:shake .28s}
+    @keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+    @media(max-height:700px){.phone{min-height:calc(100svh - 20px);padding-top:14px}.lockicon{margin-top:18px;width:68px;height:68px}.timer{margin:14px 0 3px}.divider{margin:15px 0}.key{height:47px}.footer{padding-top:12px}}
+  </style>
+</head>
+<body>
+  <main class="phone" id="screen">
+    <div class="glow"></div>
+    <div class="top"><span>ANDROID SYSTEM • DEMO</span><span class="pill">SIMULATION</span></div>
+    <div class="lockicon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><path d="M12 14v3"></path>
+      </svg>
+    </div>
+    <h1>УСТРОЙСТВО<br>ЗАБЛОКИРОВАНО</h1>
+    <p class="subtitle">Демонстрационный экран блокировки.<br>Ваш телефон не заблокирован.</p>
+    <div class="timer" id="timer">00:59</div>
+    <div class="timerlabel">ДЕМО-ТАЙМЕР</div>
+    <div class="divider"></div>
+    <div class="prompt">Введите PIN-код</div>
+    <div class="dots" id="dots" aria-label="Введено цифр: 0 из 4">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+    </div>
+    <div class="keypad" id="keypad">
+      <button class="key" data-key="1">1</button><button class="key" data-key="2">2</button><button class="key" data-key="3">3</button>
+      <button class="key" data-key="4">4</button><button class="key" data-key="5">5</button><button class="key" data-key="6">6</button>
+      <button class="key" data-key="7">7</button><button class="key" data-key="8">8</button><button class="key" data-key="9">9</button>
+      <button class="key small" data-key="clear">СБРОС</button><button class="key" data-key="0">0</button><button class="key confirm" data-key="enter">OK</button>
+    </div>
+    <div class="status" id="status" role="status">Демо-PIN: 1234</div>
+    <div class="actions">
+      <button class="action" id="sound">Звук: выкл.</button>
+      <button class="action" id="reset">Перезапустить демо</button>
+    </div>
+    <div class="footer">Это визуальная симуляция внутри Mini App. Она не ограничивает выход из Telegram, не меняет настройки телефона и не блокирует устройство.</div>
+    <section class="unlocked" id="unlocked">
+      <div class="check">✓</div><h2>ДЕМО РАЗБЛОКИРОВАНО</h2>
+      <p>Всё в порядке. Это была только симуляция экрана блокировки.</p>
+      <button class="action" id="again">Запустить снова</button>
+    </section>
+  </main>
+<script>
+(() => {
+  const tg = window.Telegram?.WebApp;
+  if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#090a0f'); tg.setBackgroundColor('#090a0f'); } catch(e) {} }
+  const screen = document.getElementById('screen');
+  const dots = [...document.querySelectorAll('.dot')];
+  const status = document.getElementById('status');
+  const timer = document.getElementById('timer');
+  const unlocked = document.getElementById('unlocked');
+  let pin = '', seconds = 59, soundOn = false, audioCtx = null, interval;
+  function tone(freq=520,duration=.07) {
+    if (!soundOn) return;
+    try {
+      audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+      const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+      osc.frequency.value=freq; osc.type='sine'; gain.gain.value=.045;
+      osc.connect(gain); gain.connect(audioCtx.destination); osc.start();
+      gain.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);
+      osc.stop(audioCtx.currentTime+duration);
+    } catch(e) {}
+  }
+  function render() {
+    dots.forEach((d,i)=>d.classList.toggle('filled',i<pin.length));
+    document.getElementById('dots').setAttribute('aria-label',`Введено цифр: ${pin.length} из 4`);
+  }
+  function reset() {
+    pin=''; seconds=59; render(); status.textContent='Демо-PIN: 1234'; timer.textContent='00:59';
+    unlocked.classList.remove('show'); clearInterval(interval);
+    interval=setInterval(()=>{ if(seconds>0){seconds--;timer.textContent=`00:${String(seconds).padStart(2,'0')}`;}else{clearInterval(interval);status.textContent='Демо-таймер завершён. Можно продолжить ввод.';} },1000);
+  }
+  function submit() {
+    if(pin==='1234'){tone(760,.18);clearInterval(interval);unlocked.classList.add('show');}
+    else {tone(180,.13);status.textContent='Неверный PIN. Попробуйте 1234.';screen.classList.remove('shake');void screen.offsetWidth;screen.classList.add('shake');pin='';render();}
+  }
+  document.getElementById('keypad').addEventListener('click',e=>{
+    const b=e.target.closest('button[data-key]'); if(!b)return;
+    const k=b.dataset.key; tone();
+    if(k==='clear'){pin='';status.textContent='Ввод очищен.';}
+    else if(k==='enter'){submit();return;}
+    else if(pin.length<4){pin+=k;if(pin.length===4)status.textContent='Нажмите OK для проверки.';}
+    render();
+  });
+  document.getElementById('sound').addEventListener('click',e=>{
+    soundOn=!soundOn;e.currentTarget.textContent=`Звук: ${soundOn?'вкл.':'выкл.'}`;tone(640,.1);
+  });
+  document.getElementById('reset').addEventListener('click',reset);
+  document.getElementById('again').addEventListener('click',reset);
+  document.addEventListener('keydown',e=>{
+    if(/^\d$/.test(e.key)&&pin.length<4){pin+=e.key;tone();render();}
+    else if(e.key==='Backspace'){pin=pin.slice(0,-1);render();}
+    else if(e.key==='Enter')submit();
+  });
+  reset();
+})();
+</script>
+</body>
+</html>
